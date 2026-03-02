@@ -3,96 +3,84 @@ HTML <!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>VILA ZERO - OPEN WORLD RP</title>
+    <title>VILA ZERO - CAR DRIFT</title>
     <style>
-        :root { --main-green: #00ff41; --danger: #ff003c; }
-        body { margin: 0; padding: 0; background: #000; color: var(--main-green); font-family: 'Courier New', monospace; overflow: hidden; touch-action: none; }
-        #game-interface { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
-        .hud-bar { background: rgba(0,0,0,0.8); border-bottom: 2px solid var(--main-green); padding: 10px; display: flex; justify-content: space-between; pointer-events: auto; }
-        .stat-box { border: 1px solid var(--main-green); padding: 5px 15px; border-radius: 5px; font-size: 14px; background: #050505; }
-        #loading-screen { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-        .warning { color: var(--danger); border: 2px solid var(--danger); padding: 20px; margin: 20px; max-width: 80%; }
-        #d-pad { position: absolute; bottom: 30px; left: 30px; display: grid; grid-template-columns: repeat(3, 65px); gap: 5px; pointer-events: auto; }
-        #action-buttons { position: absolute; bottom: 30px; right: 30px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
-        .ctrl-btn { width: 65px; height: 65px; background: rgba(0, 255, 65, 0.1); border: 2px solid var(--main-green); border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; }
-        canvas { image-rendering: pixelated; display: block; }
-        #notification-system { position: absolute; top: 70px; right: 20px; width: 250px; }
-        .notif { background: rgba(255,255,255,0.1); border-left: 5px solid #fff; padding: 10px; margin-bottom: 10px; font-size: 12px; animation: slideIn 0.5s ease-out; }
-        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        body { margin: 0; background: #000; color: #fff; font-family: sans-serif; overflow: hidden; touch-action: none; }
+        #cenario { width: 100vw; height: 100vh; background: #111; position: relative; }
+        
+        /* Estrada Animada */
+        #pista { position: absolute; width: 100%; height: 100%; background: #222; overflow: hidden; border-left: 8px solid #444; border-right: 8px solid #444; }
+        .faixa { position: absolute; left: 50%; transform: translateX(-50%); width: 8px; height: 80px; background: #fff; animation: moverFaixa 0.4s linear infinite; animation-play-state: paused; }
+        @keyframes moverFaixa { from { top: -100px; } to { top: 100%; } }
+
+        /* O Carro do Brenin */
+        #carro { width: 70px; height: 120px; background: #f00; position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); border-radius: 8px; border: 3px solid #fff; box-shadow: 0 0 25px #f00; transition: left 0.1s, transform 0.2s; z-index: 10; }
+        #carro::after { content: 'BRENIN'; position: absolute; top: -35px; width: 100%; text-align: center; color: #ff0; font-weight: bold; text-shadow: 2px 2px #000; font-size: 16px; }
+
+        /* Painel e Controles */
+        .painel { position: absolute; top: 20px; left: 20px; background: rgba(0,0,0,0.8); padding: 15px; border-radius: 10px; border-left: 5px solid #f00; font-size: 20px; color: #ff0; z-index: 20; }
+        .controles { position: absolute; bottom: 30px; width: 100%; display: flex; justify-content: center; gap: 15px; z-index: 20; }
+        .btn { width: 75px; height: 75px; background: #333; border: 2px solid #f00; border-radius: 15px; color: #fff; font-weight: bold; font-size: 14px; }
+        .btn:active { background: #f00; color: #000; }
     </style>
 </head>
 <body>
-    <div id="loading-screen">
-        <div class="warning">
-            <h1>VILA ZERO RP</h1>
-            <p>MOTORIZADA V.2.0 - BY CORTE ZERO</p>
-            <button onclick="initGame()" style="padding: 15px 40px; background: var(--main-green); border: none; font-weight: bold; cursor: pointer;">DAR PARTIDA</button>
+    <div id="cenario">
+        <div id="pista">
+            <div class="faixa" style="top: -10%;"></div>
+            <div class="faixa" style="top: 25%;"></div>
+            <div class="faixa" style="top: 60%;"></div>
+            <div class="faixa" style="top: 95%;"></div>
+        </div>
+
+        <div class="painel">VELOCIDADE: <span id="kmh">0</span> KM/H</div>
+        <div id="carro"></div>
+
+        <div class="controles">
+            <button class="btn" id="esq">ESQ</button>
+            <button class="btn" style="background: #444;" id="drift">DRIFT</button>
+            <button class="btn" id="dir">DIR</button>
+            <button class="btn" style="background: #00ff00; color: #000;" id="vrau">VRAU!</button>
         </div>
     </div>
-    <div id="game-interface">
-        <div class="hud-bar">
-            <div class="stat-box">💰 R$ <span id="val-money">50.00</span></div>
-            <div class="stat-box">🔋 BATERIA: <span id="val-bat">82</span>%</div>
-            <div class="stat-box">⭐ REP: <span id="val-rep">0</span></div>
-        </div>
-        <div id="notification-system"></div>
-        <div id="d-pad">
-            <div></div><div class="ctrl-btn" id="btn-up">▲</div><div></div>
-            <div class="ctrl-btn" id="btn-left">◀</div><div class="ctrl-btn" id="btn-down">▼</div><div class="ctrl-btn" id="btn-right">▶</div>
-        </div>
-        <div id="action-buttons">
-            <div class="ctrl-btn" onclick="game.action('grau')" style="background: #ffaa00;">🏍️</div>
-            <div class="ctrl-btn" onclick="game.action('soco')" style="background: #ff0000;">🥊</div>
-        </div>
-    </div>
-    <canvas id="mainCanvas"></canvas>
+
     <script>
-        const canvas = document.getElementById('mainCanvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        const game = {
-            money: 50, battery: 82, respect: 0,
-            player: { x: 500, y: 500, w: 40, h: 40, speed: 6, dirX: 0, dirY: 0 },
-            camera: { x: 0, y: 0 },
-            init: function() { this.loop(); },
-            update: function() {
-                this.player.x += this.player.dirX * this.player.speed;
-                this.player.y += this.player.dirY * this.player.speed;
-                this.camera.x = this.player.x - canvas.width / 2;
-                this.camera.y = this.player.y - canvas.height / 2;
-            },
-            draw: function() {
-                ctx.fillStyle = "#111"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = "#00ff41";
-                ctx.fillRect(this.player.x - this.camera.x, this.player.y - this.camera.y, this.player.w, this.player.h);
-                ctx.fillStyle = "#fff"; ctx.fillText("BRENIN", this.player.x - this.camera.x, this.player.y - this.camera.y - 10);
-            },
-            action: function(type) {
-                if(type === 'grau') this.notify("RANDANDANDAN! Grau na Vila!");
-                if(type === 'soco') this.notify("🥊 Combo no Enzo!");
-                this.respect += 5; document.getElementById('val-rep').innerText = this.respect;
-            },
-            notify: function(msg) {
-                const div = document.createElement('div'); div.className = 'notif'; div.innerText = msg;
-                document.getElementById('notification-system').prepend(div);
-                setTimeout(() => div.remove(), 3000);
-            },
-            loop: function() {
-                ctx.clearRect(0,0,canvas.width,canvas.height);
-                this.update(); this.draw();
-                requestAnimationFrame(() => this.loop());
+        const carro = document.getElementById('carro');
+        const faixas = document.querySelectorAll('.faixa');
+        const kmhDisp = document.getElementById('kmh');
+        let posX = window.innerWidth / 2 - 35;
+        let vel = 0;
+        let acelerando = false;
+
+        function atualizar() {
+            if(acelerando) {
+                vel = Math.min(vel + 4, 240);
+                faixas.forEach(f => {
+                    f.style.animationPlayState = 'running';
+                    f.style.animationDuration = (0.5 / (vel/60)) + 's';
+                });
+            } else {
+                vel = Math.max(vel - 2, 0);
+                if(vel === 0) faixas.forEach(f => f.style.animationPlayState = 'paused');
             }
+
+            kmhDisp.innerText = vel;
+            carro.style.left = posX + 'px';
+            requestAnimationFrame(atualizar);
+        }
+
+        document.getElementById('vrau').ontouchstart = () => acelerando = true;
+        document.getElementById('vrau').ontouchend = () => acelerando = false;
+        document.getElementById('esq').onclick = () => { posX -= 40; carro.style.transform = 'rotate(-5deg)'; setTimeout(()=>carro.style.transform='rotate(0)', 200); };
+        document.getElementById('dir').onclick = () => { posX += 40; carro.style.transform = 'rotate(5deg)'; setTimeout(()=>carro.style.transform='rotate(0)', 200); };
+        document.getElementById('drift').onclick = () => {
+            carro.style.transform = 'rotate(-25deg) skewX(15deg)';
+            setTimeout(() => carro.style.transform = 'rotate(0deg)', 500);
         };
-        const setupControls = () => {
-            const bind = (id, dx, dy) => {
-                const el = document.getElementById(id);
-                el.ontouchstart = (e) => { e.preventDefault(); game.player.dirX = dx; game.player.dirY = dy; };
-                el.ontouchend = (e) => { e.preventDefault(); game.player.dirX = 0; game.player.dirY = 0; };
-            };
-            bind('btn-up', 0, -1); bind('btn-down', 0, 1); bind('btn-left', -1, 0); bind('btn-right', 1, 0);
-        };
-        function initGame() { document.getElementById('loading-screen').style.display = 'none'; setupControls(); game.init(); }
+
+        atualizar();
     </script>
 </body>
 </html>
+
+
